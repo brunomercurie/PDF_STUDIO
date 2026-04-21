@@ -54,6 +54,8 @@ C_DARK = {
     "shadow": "#05050A", "kbd_bg": "#1F1F33", "kbd_fg": "#FCA5A5",
     "focus_ring": "#DC2626",
     "popover_bg": "#1F1F33",
+    "input_bg": "#2C2C44", "input_border": "#4A4A6A",
+    "input_focus": "#DC2626",
     "brand_red": "#DC2626", "brand_navy": "#1E2431",
 }
 
@@ -77,6 +79,8 @@ C_LIGHT = {
     "shadow": "#D4CCBB", "kbd_bg": "#FEE2E2", "kbd_fg": "#7A1515",
     "focus_ring": "#DC2626",
     "popover_bg": "#FFFFFF",
+    "input_bg": "#F1EDE3", "input_border": "#C9C0AE",
+    "input_focus": "#DC2626",
     "brand_red": "#DC2626", "brand_navy": "#1E2431",
 }
 
