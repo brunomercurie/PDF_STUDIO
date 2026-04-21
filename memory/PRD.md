@@ -1,59 +1,80 @@
-# PDF Studio v4 — UI Redesign (Tkinter desktop app)
+# PDF Studio v4 — UI Redesign + Acrobat Pro Feature Pack
 
 ## Problem statement
-User has a working `PDFStudio` Tkinter/PyPDF/PyMuPDF desktop app
-(Part 1 + Part 2 shared in problem statement). The backend imports
-its UI shell via `from UI.pdf_studio_ui import PDFStudioUI, C as UI_C`.
-The current shell (not shared) is considered "very bad". User wants a
-complete UI redesign that keeps the backend unchanged and ships as an
-`.exe` (PyInstaller). No web. No server.
+Desktop Tkinter PDF tool (Part 1 + Part 2). User wants UI redesign plus all
+recommended shell improvements, animated drag-to-reorder, every Acrobat
+Pro feature (except AI). Ships as .exe via PyInstaller.
 
-## User choices (Feb 2026 session)
-- Delivery: **Tkinter UI redesign only** — standalone `UI/pdf_studio_ui.py`
-- Style: user accepted designer's call (modern, distinctive, IDE-inspired)
-- Features: all of Part 1 + Part 2 (OCR, redaction, watermark, encryption,
-  batch, compare) must be reachable from the UI
-- No web. No backend changes.
+## User choices
+- Desktop Tkinter only (no web)
+- Design agent's call on styling — "modern IDE-inspired" accepted
+- ALL features from the recommendation list, plus buttery-smooth drag
+  reorder with animation
+- Adobe Acrobat Pro parity (no AI features)
 
-## Implemented (Iteration 1 — Feb 2026)
-- `/app/UI/__init__.py` — package marker
-- `/app/UI/pdf_studio_ui.py` — redesigned UI shell (~900 lines, lint-clean)
-  - Warm coral/amber accent (`#FF7B54`) on deep indigo-black dark theme
-  - Cream/white light theme alternative (toggle: Ctrl+T)
-  - Custom titlebar with logo + filename pill
-  - Native menubar (File / Edit / Page / Tools / Output / View / Help)
+## Deliverables (Feb 2026, Iteration 2)
+- `/app/UI/pdf_studio_ui.py` (v2, ~1900 lines) — redesigned UI shell:
+  - Warm coral/amber palette, dark + light theme
+  - Custom titlebar with breadcrumb path (click → reveal in OS)
+  - Native menubar (File / Edit / Page / Tools / Pro / Output / View / Help)
   - Grouped pill-button toolbar with tooltips
-  - Sub-toolbar: search · range ops · odd/even/all/none · go-to · thumb-size
-  - Two-pane layout (pages list | preview) via `PanedWindow`
-  - Redesigned page rows: accent strip, drag handle, custom include dot,
-    shadow-framed thumbnail, monospace page number, orientation + rotation
-    chips, EXCLUDED / PREVIEWING badges, 2-row hover action cluster
-  - Preview toolbar: prev/next, zoom ±, zoom label, fit
-  - Empty state with big Open button
-  - Status bar: accent stripe + status text + autosave + version badge
-  - Global key bindings: Ctrl+O/S/Z/Y/A/=/−/0/T, F1, Del, ←/→
-- `/app/preview_ui.py` — stand-alone demo (uses Pillow to draw fake thumbs)
-- `/app/README_UI.md` — integration + design notes
+  - Sub-toolbar (search, range, odd/even, go-to, thumb size)
+  - Bookmarks sidebar (Ctrl+B) with click-to-jump
+  - List + grid view toggle (Ctrl+G, 3-8 adaptive columns)
+  - Page rows: drag handle, custom include dot, shadow thumb, mono page
+    numbers, orientation + rotation chips, EXCLUDED/PREVIEWING badges,
+    2-row hover action cluster
+  - Preview panel: zoom ±/fit, prev/next, split-view toggle
+  - Status bar: stripe + text + autosave + version
+  - Empty state: big Open button + Merge + Cmd palette + recent-files cards
+  - Custom canvas scrollbars
+  - Hover popover (600 ms dwell) on thumbnails showing text snippet +
+    annotation counts
+  - Animated drag-to-reorder (60 fps eased transitions, variable height
+    aware, commits to self.pages + pushes undo)
+  - Command palette (Ctrl+K / Ctrl+P) — fuzzy search over 50+ commands
+  - Toast notifications — slide-in corner, stackable
+  - Undo history dropdown (Edit → Undo History)
+  - Preferences dialog (Ctrl+,)
+  - Drag-and-drop file open (tkinterdnd2 optional)
+  - Keyboard navigation (↑↓ Home End PgUp PgDn, Space, Enter, ← →)
+- `/app/UI/pdf_features.py` (~1100 lines) — PDFFeatures mixin:
+  1. Bates numbering (configurable prefix/suffix/digits/position/scope)
+  2. Keyword bulk redaction (regex + case-sens options)
+  3. Signature tool (canvas draw → PNG → stamp annotation)
+  4. Hyperlink editor (list / edit / remove via PyMuPDF)
+  5. Attachment extractor (embedded files listing + extract)
+  6. TOC auto-generator (heuristic heading scan → bookmarks)
+  7. Measuring tool (click 2 points, pt/in/custom units)
+  8. Auto-crop (whitespace detection via PIL bbox)
+  9. Form fields (fill + flatten AcroForms via pypdf)
+  10. Markups (highlight / underline / strikeout / sticky note)
+- `/app/UI/dialog_kit.py` — themed modal primitives + Toast + Splash
+- `/app/preview_ui.py` — stand-alone demo with splash + fake pages
+- `/app/integration_example.py` — 1-line integration instructions
+- `/app/README_UI.md` — full docs
 
-## Contract preserved for backend
-Every method and attribute the PDFStudio class accesses is provided:
-- `_build_titlebar`, `_build_menubar`, `_build_toolbar`, `_apply_ttk_style`,
-  `_build_sub_toolbar_into`, `_build_list_panel`, `_build_preview_panel`,
-  `_build_statusbar`, `_bind_global_keys`
-- `add_page_row(**kw)` returns row with `_thumb_label`, `_rb_frame`,
-  `_rot_value_lbl` attributes
-- `clear_page_rows`, `update_titlebar`, `refresh_recent_menu`,
-  `update_undo_redo`
-- Widgets: `preview_canvas`, `rows_frame`, `list_canvas`, `progress`,
-  `range_entry`, `zoom_lbl`, `prev_foot_lbl`, `_recent_menu`,
-  `_undo_btn`, `_redo_btn`, `_dark_var`
-- Vars: `search_var`, `range_var`, `goto_var`, `autosave_var`,
-  `preview_info_var`, `zoom_var`, `thumb_size_var`
+## Integration (user does this in their pdf_studio.py)
+```python
+from UI.pdf_features import PDFFeatures
+class PDFStudio(PDFStudioUI, PDFFeatures):  # ← add mixin
+    ...
+```
 
-## Backlog / Next
-- P1: Add a "command palette" (Ctrl+K) bound to all menu actions
-- P1: Dark scrollbar polish on Windows (ttk clam scrollbars look OK but
-  can be replaced with canvas-drawn custom scrollbars)
-- P2: Animated side-panel for bookmarks / outline tree
-- P2: Per-row inline annotation popover (instead of modal dialog)
-- P2: Keyboard navigation between rows (↑/↓ with focus ring)
+## Validation
+- Ruff lint: clean across all files
+- py_compile: all files compile
+- AST audit: 42 required UI methods + 14 required feature methods present
+
+## Notes / known deferred
+- tkinterdnd2 drag-drop is optional; gracefully falls back to menu-open
+- Export to Word/Excel/PowerPoint (Acrobat has this) — skipped: needs
+  python-docx + extra formatting libraries, user can add later
+- Cryptographic PDF signing (Acrobat Sign) — skipped: needs PKCS#7 X.509
+- Accessibility tagger — skipped: complex and niche
+
+## Next potential polish items
+- Plugin API (drop .py into plugins/ for auto menu registration)
+- Custom title bar with native window drag (overrideredirect workflow)
+- Mini-preview on hover in the command palette
+- Per-page thumbnail caching across sessions

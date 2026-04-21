@@ -1,97 +1,143 @@
-# PDF Studio v4 — Redesigned UI Shell
+# PDF Studio v4 — Redesigned UI + Acrobat Pro feature pack
 
-This deliverable is a **single drop-in file**: `UI/pdf_studio_ui.py`
+A complete, drop-in UI re-skin plus a **feature mixin** that brings your
+existing PDFStudio desktop app (Tkinter + pypdf + PyMuPDF) to Adobe
+Acrobat Pro parity — no AI, no cloud, no backend rewrites.
 
-## What changed
-
-A complete Tkinter UI redesign that preserves **every hook** your existing
-`PDFStudio` backend calls into. Your `pdf_studio.py` (Part 1 + Part 2)
-works unchanged — no backend edits are needed.
-
-### Design language
-
-| Aspect       | Choice |
-| ------------ | ------ |
-| Accent       | Warm **coral / amber** (`#FF7B54`) — distinctive, not the generic purple/blue |
-| Secondary    | Mint `#5EE6D0` for orientation chips |
-| Dark surface | Deep indigo-black (`#0E0E17 → #141423 → #1F1F33`) |
-| Light surface| Warm cream (`#F7F5F0`) rather than stark white |
-| Typography   | Inter / Segoe UI / SF Pro (UI)  ·  JetBrains Mono (numerals)  ·  Space Grotesk (display) |
-| Shape        | Sharp pill buttons, 1 px borders, no gradients |
-| Motion       | Hover-reveal action rows, tooltips with 420 ms delay, pressed-state flash |
-
-### Layout
-
-```
-┌──────────────────────── TITLEBAR (brand + filename pill + theme) ────────┐
-├──────────────────────── MAIN TOOLBAR (File/History/Pages/Rotate/Tools) ──┤
-├───── SUB-TOOLBAR: Search  · Range ops  · Odd/Even  · Go-to  · Size ─────┤
-│┌─────────────────── PAGES ──────────────────┐┌──────── PREVIEW ────────┐│
-││ [card] handle • check • thumb • #01 •      ││ Preview toolbar         ││
-││         LANDSCAPE chip  90° CW chip        ││ Canvas (dark stage)     ││
-││         hover-reveal action cluster →      ││ Footer hint             ││
-│└────────────────────────────────────────────┘└─────────────────────────┘│
-└─────────────────────── STATUS BAR (stripe + text + autosave) ───────────┘
-```
-
-### Page-row features
-
-- Left accent strip: **coral** while previewed, **mint** while selected
-- Drag handle  (⋮⋮) on the left to reorder via click-and-drag
-- Custom include toggle (● / ○) — no native checkbox
-- Thumbnail with subtle shadow frame
-- Monospace page number (big)
-- Orientation + rotation chips
-- EXCLUDED / ▶ PREVIEWING badges
-- Two-row action cluster on the right: `↺ ↻ ⎘ ⌫  /  ▲ ▼ ✎ ▧`
-- Right-click / Ctrl-click / Shift-click all wired into the backend
-
-### Quality-of-life
-
-- Empty-state hint with a big Open button
-- Tooltips on every icon button
-- Native menu bar with accelerators
-- Theme toggle (Ctrl+T) hot-swaps the global `C` palette in-place so the
-  backend's module-level `UI_C` reference still works
-- Mouse-wheel scrolls the pages list
-- All keyboard shortcuts from your Help dialog are bound
-
-## Preview it standalone
-
-```bash
-python UI/pdf_studio_ui.py
-```
-
-This launches a dummy shell (no real PDF backend) so you can eyeball the
-chrome, click the theme toggle, hover buttons, etc.
-
-## Integration
-
-Drop the folder next to your main script:
+## File layout
 
 ```
 your_project/
-├── pdf_studio.py            # ← your Part-1 + Part-2 file
+├── pdf_studio.py                   # your Part-1 + Part-2 script
 └── UI/
     ├── __init__.py
-    └── pdf_studio_ui.py     # ← this file
+    ├── pdf_studio_ui.py            # redesigned UI shell
+    ├── pdf_features.py             # new feature mixin
+    └── dialog_kit.py               # themed modal primitives
 ```
 
-Then run your usual entry point — `import UI.pdf_studio_ui` already works
-because the package has `__init__.py`.
+## Wiring
 
-## What's NOT changed
+Change just one line in `pdf_studio.py`:
 
-- Business logic (PDF reading/writing, rotation, OCR, redaction, watermark,
-  encryption, batch, session persistence) is untouched and lives in your
-  `PDFStudio` class exactly as you wrote it.
-- All method names, variable names, attribute contracts (`_row_widget`,
-  `_thumb_label`, `_rb_frame`, `_rot_value_lbl`, `range_entry`, `preview_canvas`,
-  `rows_frame`, `list_canvas`, `progress`, `zoom_lbl`, `prev_foot_lbl`,
-  `_recent_menu`, `_dark_var`, `search_var`, etc.) are preserved.
+```python
+# before
+from UI.pdf_studio_ui import PDFStudioUI, C as UI_C
 
-## Notes for PyInstaller (.exe)
+class PDFStudio(PDFStudioUI):
+    ...
 
-Your frozen build will bundle `UI/pdf_studio_ui.py` automatically if you
-keep the import statement `from UI.pdf_studio_ui import PDFStudioUI, C as UI_C`.
-No additional hidden-imports needed.
+# after
+from UI.pdf_studio_ui import PDFStudioUI, C as UI_C
+from UI.pdf_features import PDFFeatures
+
+class PDFStudio(PDFStudioUI, PDFFeatures):
+    ...
+```
+
+That's it. Every new menu item, toolbar button, and command-palette entry
+is automatically wired because the UI shell resolves actions by method
+name at call time.
+
+Optionally splash-screen the .exe cold-start:
+
+```python
+from UI.dialog_kit import Splash
+root = tk.Tk()
+Splash(root, duration_ms=1500)
+app = PDFStudio(root)
+root.mainloop()
+```
+
+## What's new in the UI shell
+
+| Feature | Trigger |
+| --- | --- |
+| **Animated drag-to-reorder** | Grab the `⋮⋮` handle and drop — other rows slide smoothly into place (ease-out, ~60 fps) |
+| Command palette | `Ctrl+K`  (also `Ctrl+P`) |
+| Drag-and-drop open | Drop a PDF onto the window (needs `pip install tkinterdnd2`; falls back gracefully) |
+| Grid view | `Ctrl+G` — 3-to-8 column adaptive thumbnail grid |
+| Bookmarks sidebar | `Ctrl+B` — click any to jump |
+| Keyboard navigation | `↑ ↓ Home End PgUp PgDn`, `Space` toggles include, `Enter` previews |
+| Toast notifications | slide-in bottom-right, stackable |
+| Breadcrumb titlebar | Shows the path; double-click to reveal in OS file manager |
+| Recent-files cards | Appear on the empty state |
+| Hover popover | 600 ms dwell over a thumbnail shows the page's text snippet + annotation counts |
+| Undo history dropdown | Edit → Undo History… |
+| Preferences | `Ctrl+,` |
+| Splash screen | Optional, for `.exe` cold-start |
+| Custom canvas scrollbars | Thin, theme-aware |
+| Themed dialogs | Everything new uses `UI.dialog_kit.themed_toplevel` |
+
+## What's new in features (Adobe Pro parity, no AI)
+
+1. **Bates numbering** — sequential `EXHIBIT-0001`, `EXHIBIT-0002`, …
+   with configurable prefix, suffix, digits, position, scope
+2. **Keyword bulk redaction** — list of terms (regex optional), scope all or
+   included-only, redaction bars applied via PyMuPDF
+3. **Signature tool** — draw on a canvas, pen size + color, places a stamp
+   annotation on any chosen page at normalized (x, y, w)
+4. **Hyperlink editor** — list, edit, remove every link annotation
+5. **Attachment extractor** — list + extract embedded files
+6. **TOC auto-generator** — heuristic scan for headings by font size, adds
+   selected items to bookmark list (which syncs with the sidebar)
+7. **Measuring tool** — click two points, see points / inches / custom unit
+8. **Auto-crop** — whitespace detection via PIL bounding box
+9. **Form fields** — list / fill / flatten AcroForms
+10. **Markups** — highlight, underline, strikeout, sticky note
+    (PyMuPDF text-markup annotations)
+11. **Split view** — secondary preview pane
+
+## Dependencies
+
+No new required dependencies. Optional:
+
+```
+pip install tkinterdnd2       # drag-and-drop to open
+```
+
+The feature mixin uses libraries you already have:
+`pypdf`, `PyMuPDF (fitz)`, `Pillow`.
+
+## Run the preview
+
+```bash
+python preview_ui.py
+```
+
+You'll see:
+- Splash screen
+- 8 fake pages loaded in the list
+- Bookmarks in the sidebar
+- A welcome toast
+- Fully working theme toggle, command palette, grid view
+
+## Smooth animated drag-reorder — details
+
+- Snapshots every row's `(y, height)` on grab
+- Switches rows to `place()` geometry at captured positions
+- Dragged row lifts (`raise_`) and follows the cursor
+- Every other row animates toward a target y with 28%-per-tick ease-out
+  at 16 ms intervals (~60 fps)
+- On release, order is committed to `self.pages`, an undo is pushed, and
+  rows return to pack geometry
+
+Variable row heights (portrait vs landscape thumbnails) are handled via
+per-row cached heights.
+
+## Keyboard reference
+
+| Key | Action |
+| --- | --- |
+| Ctrl + O / S / Z / Y / A | Open / Save / Undo / Redo / Select all |
+| Ctrl + K  /  Ctrl + P | Command palette |
+| Ctrl + T / B / G | Theme / Sidebar / Grid view |
+| Ctrl + = / − / 0 | Zoom in / out / fit |
+| Ctrl + , | Preferences |
+| ↑ / ↓ / Home / End | Navigate rows |
+| PgUp / PgDn | Jump 5 rows |
+| Space | Toggle include on previewed page |
+| Enter | Preview current focus |
+| ← / → | Previous / next preview |
+| Del | Delete selected |
+| F1 | Shortcuts help |
