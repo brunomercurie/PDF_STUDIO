@@ -81,3 +81,26 @@ memory/test_credentials.md
 # Mobile development
 android-sdk/dist/PDFStudio
 build/pdf_studio/PDFStudio.pkg
+
+# ─────────── PDF Studio desktop app ───────────
+# Emergent platform scaffolding (not part of the desktop app)
+frontend/
+backend/
+scripts/
+tests/
+test_reports/
+memory/
+test_result.md
+_run_timed.py
+screenshots/
+gallery/
+
+# App runtime files
+.pdf_studio_recent.json
+.pdf_studio_session.json
+
+# Built binaries (rebuild from source)
+PDFStudio
+PDFStudio.exe
+*.spec.bak
+dist/PDFStudio
