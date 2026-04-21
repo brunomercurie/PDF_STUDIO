@@ -37,45 +37,47 @@ from tkinter import ttk
 C_DARK = {
     "bg": "#0E0E17", "panel": "#141423", "panel_alt": "#1A1A2C",
     "elevated": "#1F1F33", "elevated_hover": "#272742",
-    "elevated_sel": "#2E2A4D",
+    "elevated_sel": "#3A2330",
     "border": "#262638", "border_strong": "#35354F", "divider": "#1F1F33",
     "fg": "#E6E6F0", "fg_muted": "#9A9AB8", "fg_dim": "#5E5E78",
-    "fg_on_accent": "#1A0F08",
-    "accent": "#FF7B54", "accent_hover": "#FF9671", "accent_dim": "#8A3F26",
-    "accent2": "#5EE6D0",
+    "fg_on_accent": "#FFFFFF",
+    "accent": "#DC2626", "accent_hover": "#EF4444", "accent_dim": "#7A1515",
+    "accent2": "#60A5FA",
     "success": "#4ADE80", "warning": "#FBBF24", "danger": "#F87171",
     "info": "#60A5FA",
     "row_even": "#141423", "row_odd": "#181828",
     "excluded": "#2A1A20", "excluded_tint": "#4A2030",
-    "selected_bar": "#FF7B54", "preview_bg": "#07070D",
+    "selected_bar": "#DC2626", "preview_bg": "#07070D",
     "scroll_trough": "#141423", "scroll_thumb": "#2F2F47",
-    "scroll_hover": "#FF7B54",
+    "scroll_hover": "#DC2626",
     "toolbar": "#141423", "statusbar": "#0B0B13",
-    "shadow": "#05050A", "kbd_bg": "#1F1F33", "kbd_fg": "#FFB08E",
-    "focus_ring": "#FF7B54",
+    "shadow": "#05050A", "kbd_bg": "#1F1F33", "kbd_fg": "#FCA5A5",
+    "focus_ring": "#DC2626",
     "popover_bg": "#1F1F33",
+    "brand_red": "#DC2626", "brand_navy": "#1E2431",
 }
 
 C_LIGHT = {
     "bg": "#F7F5F0", "panel": "#FFFFFF", "panel_alt": "#FBF8F1",
-    "elevated": "#FFFFFF", "elevated_hover": "#FBEFE7",
-    "elevated_sel": "#FFE1D1",
+    "elevated": "#FFFFFF", "elevated_hover": "#FEE2E2",
+    "elevated_sel": "#FECACA",
     "border": "#E6E0D4", "border_strong": "#D4CCBB", "divider": "#EDE7D9",
-    "fg": "#1F1F2E", "fg_muted": "#5E5E78", "fg_dim": "#94909E",
+    "fg": "#1E2431", "fg_muted": "#475569", "fg_dim": "#94909E",
     "fg_on_accent": "#FFFFFF",
-    "accent": "#E95A2C", "accent_hover": "#D24717", "accent_dim": "#F5B599",
-    "accent2": "#0EA88B",
+    "accent": "#DC2626", "accent_hover": "#B91C1C", "accent_dim": "#FCA5A5",
+    "accent2": "#1E2431",
     "success": "#16A34A", "warning": "#D97706", "danger": "#DC2626",
     "info": "#2563EB",
     "row_even": "#FFFFFF", "row_odd": "#FBF8F1",
     "excluded": "#FDECE7", "excluded_tint": "#F8C5B5",
-    "selected_bar": "#E95A2C", "preview_bg": "#1A1A24",
+    "selected_bar": "#DC2626", "preview_bg": "#1E2431",
     "scroll_trough": "#EDE7D9", "scroll_thumb": "#C9C0AE",
-    "scroll_hover": "#E95A2C",
+    "scroll_hover": "#DC2626",
     "toolbar": "#FFFFFF", "statusbar": "#FBF8F1",
-    "shadow": "#D4CCBB", "kbd_bg": "#FFE1D1", "kbd_fg": "#8A2F10",
-    "focus_ring": "#E95A2C",
+    "shadow": "#D4CCBB", "kbd_bg": "#FEE2E2", "kbd_fg": "#7A1515",
+    "focus_ring": "#DC2626",
     "popover_bg": "#FFFFFF",
+    "brand_red": "#DC2626", "brand_navy": "#1E2431",
 }
 
 C = dict(C_DARK)
@@ -86,6 +88,57 @@ def _set_palette(dark: bool) -> None:
     for k in list(C.keys()):
         C.pop(k)
     C.update(src)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  ASSETS  (PyInstaller-aware)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def _assets_dir():
+    """Resolve the assets folder for both normal runs and PyInstaller .exe."""
+    if getattr(sys, "frozen", False):
+        base = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+        p = os.path.join(base, "UI", "assets")
+        if os.path.isdir(p):
+            return p
+        p = os.path.join(base, "assets")
+        if os.path.isdir(p):
+            return p
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+
+def asset_path(name):
+    """Return absolute path to an asset file by name."""
+    return os.path.join(_assets_dir(), name)
+
+
+# Lazy-loaded Tk PhotoImage cache (keyed by filename)
+_IMG_CACHE = {}
+
+
+def load_brand_image(name, max_w=None, max_h=None):
+    """Load a bundled PNG as ImageTk.PhotoImage (cached). Returns None on
+    failure so the UI can fall back to a vector-drawn logo."""
+    key = (name, max_w, max_h)
+    if key in _IMG_CACHE:
+        return _IMG_CACHE[key]
+    try:
+        from PIL import Image, ImageTk
+        p = asset_path(name)
+        if not os.path.isfile(p):
+            return None
+        im = Image.open(p).convert("RGBA")
+        if max_w or max_h:
+            w, h = im.size
+            scale = min((max_w or w) / w, (max_h or h) / h)
+            if scale < 1:
+                im = im.resize((int(w * scale), int(h * scale)),
+                               Image.LANCZOS)
+        tkimg = ImageTk.PhotoImage(im)
+        _IMG_CACHE[key] = tkimg
+        return tkimg
+    except Exception:
+        return None
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -931,6 +984,9 @@ class PDFStudioUI:
         self._commands = []
         self._register_cmd = self._register_cmd_impl
 
+        # Set window icon (task bar / alt-tab) — optional
+        self._apply_window_icon()
+
         bar = tk.Frame(self.root, bg=C["panel"], height=48,
                        highlightthickness=0)
         bar.grid(row=0, column=0, sticky="ew")
@@ -941,20 +997,34 @@ class PDFStudioUI:
         left = tk.Frame(bar, bg=C["panel"])
         left.grid(row=0, column=0, sticky="w", padx=14)
 
-        logo = tk.Canvas(left, width=28, height=28, bg=C["panel"],
-                         highlightthickness=0, bd=0)
-        logo.create_rectangle(0, 0, 28, 28, fill=C["accent"], outline="")
-        logo.create_polygon(6, 6, 22, 6, 22, 22, 14, 22, 14, 14, 6, 14,
-                            fill=C["fg_on_accent"], outline="")
-        logo.create_rectangle(17, 17, 22, 22, fill=C["accent2"], outline="")
-        logo.pack(side="left", pady=10)
+        # Real brand logo — falls back to a vector draw if asset missing
+        logo_img = load_brand_image("pdf_studio_icon_64_t.png",
+                                    max_w=30, max_h=30)
+        if logo_img is not None:
+            logo = tk.Label(left, image=logo_img, bg=C["panel"],
+                            bd=0, highlightthickness=0)
+            logo._img_ref = logo_img  # prevent GC
+            logo.pack(side="left", pady=9, padx=(0, 6))
+        else:
+            logo = tk.Canvas(left, width=28, height=28, bg=C["panel"],
+                             highlightthickness=0, bd=0)
+            logo.create_rectangle(0, 0, 28, 28, fill=C["accent"], outline="")
+            logo.create_polygon(6, 6, 22, 6, 22, 22, 14, 22, 14, 14, 6, 14,
+                                fill=C["fg_on_accent"], outline="")
+            logo.pack(side="left", pady=10)
 
         brand = tk.Frame(left, bg=C["panel"])
-        brand.pack(side="left", padx=(10, 0))
-        tk.Label(brand, text="PDF STUDIO", bg=C["panel"], fg=C["fg"],
-                 font=(display_font, 11, "bold")).pack(anchor="w")
-        tk.Label(brand, text="v4 · document workbench", bg=C["panel"],
-                 fg=C["fg_dim"], font=(ui_font, 8)).pack(anchor="w")
+        brand.pack(side="left", padx=(6, 0))
+        # Wordmark: "PDF" red + " Studio" navy/fg
+        wm_row = tk.Frame(brand, bg=C["panel"])
+        wm_row.pack(anchor="w")
+        tk.Label(wm_row, text="PDF", bg=C["panel"], fg=C["brand_red"],
+                 font=(display_font, 13, "bold")).pack(side="left")
+        tk.Label(wm_row, text=" Studio", bg=C["panel"], fg=C["fg"],
+                 font=(display_font, 13, "bold")).pack(side="left")
+        tk.Label(brand, text="v4 · document workbench",
+                 bg=C["panel"], fg=C["fg_dim"],
+                 font=(ui_font, 8)).pack(anchor="w")
 
         # Center: breadcrumb
         center = tk.Frame(bar, bg=C["panel"])
@@ -1041,6 +1111,23 @@ class PDFStudioUI:
         self._commands.append(
             {"label": label, "key": key, "cb": cb or (lambda: None),
              "group": group})
+
+    def _apply_window_icon(self):
+        """Set the OS window icon (task bar / alt-tab preview)."""
+        try:
+            if sys.platform == "win32":
+                ico = asset_path("pdf_studio.ico")
+                if os.path.isfile(ico):
+                    self.root.iconbitmap(default=ico)
+                    return
+            # Cross-platform PhotoImage icon
+            png = asset_path("pdf_studio_icon_64.png")
+            if os.path.isfile(png):
+                img = tk.PhotoImage(file=png)
+                self.root.iconphoto(True, img)
+                self._root_icon = img   # keep reference
+        except Exception:
+            pass
 
     def _open_command_palette(self):
         if not getattr(self._cmd_palette, "_initialized", False):

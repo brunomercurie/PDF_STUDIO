@@ -332,27 +332,43 @@ class Splash:
         self.win.configure(bg=C["panel"])
         self.win.attributes("-topmost", True)
 
-        w, h = 440, 260
+        w, h = 480, 300
         sw = root.winfo_screenwidth()
         sh = root.winfo_screenheight()
         self.win.geometry(f"{w}x{h}+{(sw - w) // 2}+{(sh - h) // 2}")
 
-        # Logo
-        logo = tk.Canvas(self.win, width=64, height=64, bg=C["panel"],
-                         highlightthickness=0)
-        logo.pack(pady=(40, 12))
-        logo.create_rectangle(0, 0, 64, 64, fill=C["accent"], outline="")
-        logo.create_polygon(14, 14, 50, 14, 50, 50, 32, 50, 32, 32, 14, 32,
-                            fill=C["fg_on_accent"], outline="")
-        logo.create_rectangle(38, 38, 50, 50, fill=C["accent2"], outline="")
+        # Thin accent border
+        tk.Frame(self.win, bg=C["accent"], height=3).pack(fill="x")
 
-        tk.Label(self.win, text="PDF STUDIO", bg=C["panel"], fg=C["fg"],
-                 font=("TkDefaultFont", 18, "bold")).pack()
-        tk.Label(self.win, text="v4  ·  document workbench", bg=C["panel"],
-                 fg=C["fg_muted"], font=("TkDefaultFont", 10)).pack(pady=4)
+        # Real wordmark — falls back to text if asset missing
+        try:
+            from UI.pdf_studio_ui import load_brand_image
+            img = load_brand_image("pdf_studio_wordmark_transparent.png",
+                                   max_w=380, max_h=130)
+        except Exception:
+            img = None
+
+        if img is not None:
+            lbl = tk.Label(self.win, image=img, bg=C["panel"],
+                           bd=0, highlightthickness=0)
+            lbl._img_ref = img
+            lbl.pack(pady=(50, 10))
+        else:
+            # Fallback text wordmark
+            row = tk.Frame(self.win, bg=C["panel"])
+            row.pack(pady=(60, 8))
+            tk.Label(row, text="PDF", bg=C["panel"],
+                     fg=C.get("brand_red", "#DC2626"),
+                     font=("TkDefaultFont", 30, "bold")).pack(side="left")
+            tk.Label(row, text=" Studio", bg=C["panel"], fg=C["fg"],
+                     font=("TkDefaultFont", 30, "bold")).pack(side="left")
+
+        tk.Label(self.win, text="v4  ·  document workbench",
+                 bg=C["panel"], fg=C["fg_muted"],
+                 font=("TkDefaultFont", 10)).pack(pady=(0, 4))
 
         # progress
-        self.bar_bg = tk.Frame(self.win, bg=C["elevated"], height=3, width=200)
+        self.bar_bg = tk.Frame(self.win, bg=C["elevated"], height=3, width=220)
         self.bar_bg.pack(pady=30)
         self.bar_bg.pack_propagate(False)
         self.bar = tk.Frame(self.bar_bg, bg=C["accent"], width=0, height=3)
@@ -362,11 +378,14 @@ class Splash:
 
     def _tick(self, elapsed, total):
         if elapsed >= total:
-            self.win.destroy()
+            try:
+                self.win.destroy()
+            except Exception:
+                pass
             self.root.deiconify()
             return
         frac = elapsed / total
-        self.bar.place(x=0, y=0, width=int(200 * frac))
+        self.bar.place(x=0, y=0, width=int(220 * frac))
         self.win.after(20, self._tick, elapsed + 20, total)
 
 

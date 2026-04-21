@@ -13,8 +13,48 @@ your_project/
     ├── __init__.py
     ├── pdf_studio_ui.py            # redesigned UI shell
     ├── pdf_features.py             # new feature mixin
-    └── dialog_kit.py               # themed modal primitives
+    ├── dialog_kit.py               # themed modal primitives
+    └── assets/                     # brand assets
+        ├── pdf_studio_icon_64.png
+        ├── pdf_studio_icon_64_t.png       (transparent)
+        ├── pdf_studio_icon_32.png / 128 / 256
+        ├── pdf_studio_wordmark.png
+        ├── pdf_studio_wordmark_transparent.png
+        └── pdf_studio.ico                 (Windows)
 ```
+
+### Brand
+
+- **Accent red** `#DC2626` (sampled from the logo)
+- **Navy** `#1E2431` (wordmark text)
+- Logo auto-loaded in the titlebar and splash screen
+- Window icon (task bar / alt-tab) set from `pdf_studio.ico` on Windows,
+  PNG elsewhere
+- Graceful fallback: if assets are missing the UI uses a vector-drawn
+  logo and text wordmark, so the app never breaks
+
+### PyInstaller bundling
+
+Add the assets folder to the build so they ship inside the .exe:
+
+**Windows**
+```
+pyinstaller --onefile --noconsole ^
+    --icon UI/assets/pdf_studio.ico ^
+    --add-data "UI/assets;UI/assets" ^
+    pdf_studio.py
+```
+
+**macOS / Linux**
+```
+pyinstaller --onefile --windowed \
+    --icon UI/assets/pdf_studio.ico \
+    --add-data "UI/assets:UI/assets" \
+    pdf_studio.py
+```
+
+The `asset_path()` helper in `pdf_studio_ui.py` automatically resolves
+`sys._MEIPASS` when frozen.
 
 ## Wiring
 
