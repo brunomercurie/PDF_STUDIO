@@ -75,8 +75,6 @@ class DemoApp(PDFStudioUI):
 
         container = tk.Frame(root, bg=C["bg"])
         container.grid(row=2, column=0, sticky="nsew")
-        container.columnconfigure(0, weight=1)
-        container.rowconfigure(1, weight=1)
         self._build_sub_toolbar_into(container)
 
         self.pane = tk.PanedWindow(

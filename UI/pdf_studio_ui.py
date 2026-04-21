@@ -756,10 +756,12 @@ class PDFStudioUI:
     # ───────────────────────── SUB-TOOLBAR (search / range) ──────────────────
 
     def _build_sub_toolbar_into(self, parent):
+        # Use pack so this is compatible with hosts that pack other widgets
+        # (e.g. the PanedWindow) into the same `parent` container.
         bar = tk.Frame(parent, bg=C["panel_alt"], height=52,
                        highlightthickness=0)
-        bar.grid(row=0, column=0, sticky="ew")
-        bar.grid_propagate(False)
+        bar.pack(side="top", fill="x")
+        bar.pack_propagate(False)
         bar.columnconfigure(3, weight=1)
         self._subtoolbar = bar
 
@@ -879,8 +881,7 @@ class PDFStudioUI:
         self._thumb_scale.pack(side="left")
 
         # underline
-        tk.Frame(parent, bg=C["border"], height=1).grid(
-            row=0, column=0, sticky="sew")
+        tk.Frame(parent, bg=C["border"], height=1).pack(side="top", fill="x")
 
     # ───────────────────────── TTK STYLE ─────────────────────────────────────
 
@@ -1281,12 +1282,12 @@ class PDFStudioUI:
             highlightthickness=1, highlightbackground=C["border_strong"])
         rot_chip.pack(side="left")
         tk.Label(rot_chip, text="↻", bg=C["elevated"], fg=C["accent"],
-                 font=(self._f_ui, 9), padx=(8, 2)
-                 ).pack(side="left")
+                 font=(self._f_ui, 9)
+                 ).pack(side="left", padx=(8, 2))
         rot_value_lbl = tk.Label(
             rot_chip, text=rot_label, bg=C["elevated"], fg=C["fg"],
-            font=(self._f_mono, 9, "bold"), padx=(0, 10), pady=3)
-        rot_value_lbl.pack(side="left")
+            font=(self._f_mono, 9, "bold"), pady=3)
+        rot_value_lbl.pack(side="left", padx=(0, 10))
 
         if not is_included:
             tk.Label(badge_row, text="EXCLUDED",
@@ -1484,8 +1485,6 @@ if __name__ == "__main__":
 
             container = tk.Frame(root, bg=C["bg"])
             container.grid(row=2, column=0, sticky="nsew")
-            container.columnconfigure(0, weight=1)
-            container.rowconfigure(1, weight=1)
             self._build_sub_toolbar_into(container)
 
             self.pane = tk.PanedWindow(container, orient="horizontal",
